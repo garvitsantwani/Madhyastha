@@ -1,12 +1,28 @@
 # Madhyastha — Multi-Agent AI Legal Negotiator
 
-Madhyastha helps a reviewer negotiate contract language. A Buyer Agent and a Seller Agent each propose wording and explain their positions. An Arbiter Agent proposes a compromise or records an impasse. A human reviewer approves, rejects, or supplies replacement text. The final export contains a revised contract, a redline, explanations, and decision history.
+Madhyastha helps people prepare a counterproposal when a vendor sends them a contract. It surfaces clauses worth reviewing, drafts replacement wording, and explains the trade-offs. The reviewer decides what goes into the revised draft.
 
-This is an AI-assisted contract preparation and review tool. Its suggestions require human judgment and carry no guarantee of legal validity.
+## How someone would use the deployed app
+
+Suppose you buy software for ₹10,000 per month. The vendor's draft caps its liability at ₹30,000. You prefer ₹1,20,000 and set ₹60,000 as your minimum.
+
+1. Upload the draft and select the liability clause. Enter your preference and minimum.
+2. Review the simulated negotiation. The Buyer Agent might ask for ₹1,20,000. The Seller Agent models a possible vendor objection. The Arbiter might suggest ₹60,000 and explain the trade-off. If compliance with a hard constraint is unclear, the app flags it for review.
+3. Approve the wording, edit it, or keep the original. Download a clean draft and a redline showing what changed. You can send the revised draft to the vendor yourself.
+
+The simulated objection helps you prepare for the vendor's response. The redline and decision history make it easier to explain what you changed and why.
 
 ## Project status
 
-Phase 1, Step 1.1 sets up the installable Python backend and its configuration tests. The backend includes a FastAPI health endpoint. Phase 1.2 adds the standalone Buyer Agent. Each further step starts only when explicitly requested.
+- **Step 1.1 complete.** Installable Python backend, environment-based settings, and pytest setup.
+- **Phase 1.2 complete.** Standalone Buyer Agent with a terminal demo and mocked tests. The FastAPI server also exposes a health endpoint.
+- **Planned.** Browser UI, contract uploads, Seller and Arbiter agents, negotiation history, human approval, and document exports.
+
+## Local development and deployment
+
+The current demo needs Python and a hosted LLM key for a live call. Tests run with mocked responses. For the planned browser app, React provides the interface and FastAPI calls the LLM on the server. SQLite on persistent storage suits a single-reviewer demo. PostgreSQL is an option for a shared deployment with concurrent reviewers or a managed database.
+
+Docker is optional packaging for deployment. Colab is optional training infrastructure for the later RoBERTa clause classifier. The classifier is planned to run on CPU after training, and the negotiation workflow uses the hosted LLM.
 
 ## Windows PowerShell setup
 
