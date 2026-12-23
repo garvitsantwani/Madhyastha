@@ -54,6 +54,7 @@ class ClauseAgent:
     role: str
     system_prompt: str
     response_schema: type[ClauseResponse]
+    hard_constraint_owner: str | None = None
 
     def __init__(
         self,
@@ -129,9 +130,10 @@ class ClauseAgent:
             response.proposed_clause = request.original_clause
             response.reason = "The model recommended acceptance but returned changed wording."
         if request.hard_constraints:
+            constraint_owner = self.hard_constraint_owner or f"{self.role}'s"
             response.decision = "escalate"
             response.reason = (
-                f"A reviewer must verify the {self.role}'s hard constraints against the clause. "
+                f"A reviewer must verify the {constraint_owner} hard constraints against the clause. "
                 "Any returned wording is tentative."
             )
         return response

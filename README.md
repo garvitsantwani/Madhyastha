@@ -17,7 +17,8 @@ The simulated objection helps you prepare for the vendor's response. The redline
 - **Step 1.1 complete.** Installable Python backend, environment-based settings, and pytest setup.
 - **Phase 1.2 complete.** Standalone Buyer Agent with a terminal demo and mocked tests. The FastAPI server also exposes a health endpoint.
 - **Phase 1.3 complete.** Standalone Seller Agent with a terminal demo and mocked tests.
-- **Planned.** Browser UI, contract uploads, Arbiter Agent, negotiation history, human approval, and document exports.
+- **Phase 1.4 complete.** Standalone Arbiter Agent with a terminal demo and mocked tests.
+- **Planned.** Browser UI, contract uploads, coordinated negotiation, negotiation history, human approval, and document exports.
 
 ## Current files
 
@@ -140,6 +141,20 @@ $devPython = 'D:\Madhyastha-dev\venv\Scripts\python.exe'
 - [seller.py](backend/madhyastha/agents/seller.py) defines the Seller role and prompt.
 - [seller_demo.py](backend/madhyastha/agents/seller_demo.py) runs the sample and prints JSON.
 - [test_seller.py](backend/tests/test_seller.py) verifies the Seller prompt, response, and escalation with a mocked model.
+
+## Phase 1.4 — Arbiter Agent demo
+
+The Arbiter compares two supplied positions for one clause. The demo gives it a Buyer proposal for a twelve-month liability cap and a Seller proposal for six months. It can recommend a compromise or flag an impasse. A reviewer decides whether to use the wording. Free-text hard constraints trigger escalation.
+
+Run from the project root with the same hosted provider setup as the Seller demo.
+
+```powershell
+& 'D:\Madhyastha-dev\venv\Scripts\python.exe' -B -m madhyastha.agents.arbiter_demo
+```
+
+- [arbiter.py](backend/madhyastha/agents/arbiter.py) defines the comparison inputs and Arbiter prompt.
+- [arbiter_demo.py](backend/madhyastha/agents/arbiter_demo.py) sends two synthetic positions and prints the result.
+- [test_arbiter.py](backend/tests/test_arbiter.py) verifies that both positions are sent and that constraints require human verification.
 
 ## How the attached brief informed the plan
 
