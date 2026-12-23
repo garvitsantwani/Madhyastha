@@ -2,11 +2,13 @@
 
 from unittest.mock import patch
 
+import pytest
+
 from madhyastha.agents.arbiter import ArbiterResponse
 from madhyastha.agents.buyer import BuyerResponse
 from madhyastha.agents.seller import SellerResponse
 from madhyastha.config import Settings
-from madhyastha.negotiation_demo import run_demo
+from madhyastha.negotiation_demo import main, run_demo
 
 
 def test_arbiter_gets_both_agents_actual_responses() -> None:
@@ -53,3 +55,37 @@ def test_arbiter_gets_both_agents_actual_responses() -> None:
     assert arbiter_request.seller_position.reason == results["seller"].reason
     assert arbiter_request.seller_position.decision == results["seller"].decision
     assert results["arbiter"] == arbiter.analyze.return_value
+
+def test_interactive_demo_uses_entered_clause_and_preferences() -> None:
+    answers = [
+        "Payment is due within 30 days.",
+        " payment ",
+        "45 days | pay by bank transfer",
+        "14 days",
+        " ",
+    ]
+    with (
+        patch("builtins.input", side_effect=answers),
+        patch("madhyastha.negotiation_demo.Settings"),
+        patch("madhyastha.negotiation_demo.run_demo", return_value={}) as run,
+    ):
+        assert main(["--interactive"]) == 0
+
+    entered = run.call_args.args[1]
+    assert entered.original_clause == answers[0]
+    assert entered.category == "payment"
+    assert entered.context is None
+    assert entered.buyer_preferences == ["45 days", "pay by bank transfer"]
+    assert entered.seller_preferences == ["14 days"]
+
+
+def test_interactive_demo_cancels_on_eof(capsys: pytest.CaptureFixture[str]) -> None:
+    with (
+        patch("builtins.input", side_effect=EOFError),
+        patch("madhyastha.negotiation_demo.Settings"),
+        patch("madhyastha.negotiation_demo.run_demo") as run,
+    ):
+        assert main(["--interactive"]) == 1
+
+    run.assert_not_called()
+    assert "canceled" in capsys.readouterr().err

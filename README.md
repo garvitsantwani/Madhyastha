@@ -164,6 +164,12 @@ The one-round terminal demo sends the same sample contract clause to the Buyer a
 & 'D:\Madhyastha-dev\venv\Scripts\python.exe' -B -m madhyastha.negotiation_demo
 ```
 
+Use the interactive option to try your own clause. Paste the clause on one line, enter a category, and give each party's preferences. Separate multiple preferences with a pipe (`|`). Context is optional. This sends your inputs to the configured hosted model.
+
+```powershell
+& 'D:\Madhyastha-dev\venv\Scripts\python.exe' -B -m madhyastha.negotiation_demo --interactive
+```
+
 The entry point is [negotiation_demo.py](backend/madhyastha/negotiation_demo.py). Its [offline test](backend/tests/test_negotiation_demo.py) checks that both proposals reach the Arbiter.
 
 ## How the attached brief informed the plan
