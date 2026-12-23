@@ -1,5 +1,7 @@
 """Compare Buyer and Seller proposals for one clause."""
 
+from typing import Literal
+
 from pydantic import BaseModel
 
 from madhyastha.agents.clause_review import ClauseAgent, ClauseRequest, ClauseResponse
@@ -13,7 +15,8 @@ Summarize the trade-off fairly. Propose a specific compromise only if it
 addresses both positions. Treat preferences as negotiable and hard constraints
 as mandatory. Escalate when the parties' terms cannot be reconciled, a hard
 constraint conflicts or is uncertain, or information is missing. Explain the
-impasse or open question so the reviewer can resolve it.
+impasse or open question so the reviewer can resolve it. If either party
+escalates, treat its wording as tentative and flag the unresolved issue.
 
 Use accept only to keep the exact original clause. Use counter to suggest
 replacement wording. On escalate, return the original text unless tentative
@@ -27,6 +30,7 @@ class NegotiationPosition(BaseModel):
 
     proposed_clause: NonEmptyText
     reason: NonEmptyText
+    decision: Literal["accept", "counter", "escalate"] | None = None
 
 
 class ArbiterRequest(ClauseRequest):
@@ -45,3 +49,16 @@ class ArbiterAgent(ClauseAgent):
     system_prompt = ARBITER_SYSTEM_PROMPT
     response_schema = ArbiterResponse
     hard_constraint_owner = "parties'"
+
+    def analyze(self, request: ArbiterRequest) -> ClauseResponse:
+        response = super().analyze(request)
+        if (
+            response.decision != "escalate"
+            and "escalate" in (request.buyer_position.decision, request.seller_position.decision)
+        ):
+            response.decision = "escalate"
+            response.reason = (
+                "A party escalated its proposal. A reviewer must resolve the issue "
+                "before using any tentative wording."
+            )
+        return response

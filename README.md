@@ -156,6 +156,16 @@ Run from the project root with the same hosted provider setup as the Seller demo
 - [arbiter_demo.py](backend/madhyastha/agents/arbiter_demo.py) sends two synthetic positions and prints the result.
 - [test_arbiter.py](backend/tests/test_arbiter.py) verifies that both positions are sent and that constraints require human verification.
 
+## Run all three agents together
+
+The one-round terminal demo sends the same sample contract clause to the Buyer and Seller, passes their actual proposals to the Arbiter, and prints all three results. Every result is for human review. The demo uses the hosted model settings already in `.env` and makes one request per agent on a successful first attempt.
+
+```powershell
+& 'D:\Madhyastha-dev\venv\Scripts\python.exe' -B -m madhyastha.negotiation_demo
+```
+
+The entry point is [negotiation_demo.py](backend/madhyastha/negotiation_demo.py). Its [offline test](backend/tests/test_negotiation_demo.py) checks that both proposals reach the Arbiter.
+
 ## How the attached brief informed the plan
 
 The chat request defines the deliverable and phase boundaries. The PDF supplies design ideas. Adopt its clause-by-clause negotiation loop, party playbooks and audit trail. Use one synthetic Software Services Agreement for the portfolio demo, covering payment, IP, liability, indemnity, termination and confidentiality. Allow reviewers to update policy at review checkpoints and revalidate affected proposals.
