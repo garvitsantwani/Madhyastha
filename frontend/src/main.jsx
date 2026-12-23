@@ -44,6 +44,8 @@ function DraftReview({ file, passage, recommendation, disabled }) {
     body.append('passage_number', passage.number)
     body.append('original_text', passage.text)
     body.append('decision', decision)
+    const kind = event.nativeEvent.submitter?.value || 'clean'
+    body.append('draft_kind', kind)
     if (decision !== 'keep') {
       body.append('approved_text', decision === 'edit' ? edited : recommendation.proposed_clause)
     }
@@ -56,7 +58,7 @@ function DraftReview({ file, passage, recommendation, disabled }) {
       const url = URL.createObjectURL(blob)
       const link = window.document.createElement('a')
       link.href = url
-      link.download = 'madhyastha-draft.docx'
+      link.download = kind === 'redline' ? 'madhyastha-redline.docx' : 'madhyastha-draft.docx'
       window.document.body.appendChild(link)
       link.click()
       link.remove()
@@ -94,12 +96,17 @@ function DraftReview({ file, passage, recommendation, disabled }) {
           {decision === 'accept' && <blockquote className="whitespace-pre-wrap">{recommendation.proposed_clause}</blockquote>}
           {decision === 'keep' && <blockquote className="whitespace-pre-wrap">{passage.text}</blockquote>}
           {isPdf && <p className="text-sm text-stone-600">The Word draft is rebuilt from extracted PDF text. Review the formatting and any text that did not extract.</p>}
-          <button type="submit" className="justify-self-start" disabled={!decision || (decision === 'edit' && !edited.trim())}>
-            {downloading ? 'Preparing draft…' : 'Download Word draft'}
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button type="submit" value="clean" disabled={!decision || (decision === 'edit' && !edited.trim())}>
+              {downloading ? 'Preparing download…' : 'Download Word draft'}
+            </button>
+            <button type="submit" value="redline" disabled={!decision || (decision === 'edit' && !edited.trim())}>
+              Download redline
+            </button>
+          </div>
         </fieldset>
       </form>
-      {downloaded && <p role="status" className="mt-3 text-sm text-emerald-800">Word draft download started.</p>}
+      {downloaded && <p role="status" className="mt-3 text-sm text-emerald-800">Download started.</p>}
       {error && <p role="alert" className="mt-3 text-sm text-red-800">{error}</p>}
     </section>
   )

@@ -66,6 +66,7 @@ def download_draft(
     original_text: Annotated[str, Form()],
     decision: Annotated[Literal["accept", "edit", "keep"], Form()],
     approved_text: Annotated[str | None, Form()] = None,
+    draft_kind: Annotated[Literal["clean", "redline"], Form()] = "clean",
 ) -> Response:
     """Export one explicitly reviewed passage as a Word draft."""
     _, extension = validate_upload(file)
@@ -77,7 +78,12 @@ def download_draft(
 
     try:
         draft = create_word_draft(
-            file.file, extension, passage_number, original_text, approved_text.replace("\r\n", "\n")
+            file.file,
+            extension,
+            passage_number,
+            original_text,
+            approved_text.replace("\r\n", "\n"),
+            redline=draft_kind == "redline",
         )
     except PassageMismatchError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from None
@@ -86,8 +92,9 @@ def download_draft(
     except ValueError:
         raise HTTPException(status_code=422, detail="The selected wording contains invalid characters.") from None
 
+    filename = "madhyastha-redline.docx" if draft_kind == "redline" else "madhyastha-draft.docx"
     return Response(
         content=draft,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": 'attachment; filename="madhyastha-draft.docx"'},
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )

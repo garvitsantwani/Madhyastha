@@ -20,7 +20,8 @@ The simulated objection helps you prepare for the vendor's response. The redline
 - **Phase 1.4 complete.** Standalone Arbiter Agent with a terminal demo and mocked tests.
 - **Browser demo available.** Upload a contract, choose a passage, and run a review.
 - **Word draft available.** Review one passage, choose the wording, and download a draft.
-- **Planned.** Saved negotiation history and redlined exports.
+- **Visual redline available.** Download the same reviewed passage with insertions and deletions marked.
+- **Planned.** Saved negotiation history.
 
 ## Current files
 
@@ -223,9 +224,9 @@ Open `http://127.0.0.1:5173/`, choose a Word or text-based PDF, extract the pass
 
 ## Review and download a Word draft
 
-After running the browser negotiation, open **Review and download**. Use the Arbiter's recommendation, edit it, or keep the original wording. Select **Download Word draft** to create a separate Word document containing the chosen wording.
+After running the browser negotiation, open **Review and download**. Use the Arbiter's recommendation, edit it, or keep the original wording. Select **Download Word draft** for a clean copy or **Download redline** to review changes. Removed wording is struck through in red, and added wording is underlined in green.
 
-For Word uploads, the app changes the selected body paragraph and keeps the other content. Paragraph-level styling is retained, and direct run formatting inside changed wording is replaced with plain text. For PDFs, the app rebuilds the draft from extracted text, so review the output for formatting and completeness. This first download is a clean draft for one selected passage. The review choice is made in the browser and lives in the current session.
+For Word uploads, the app changes the selected body paragraph and keeps the other content. Paragraph-level styling is retained, and direct run formatting inside changed wording is replaced with plain text. For PDFs, the app rebuilds the draft from extracted text, so review the output for formatting and completeness. Both downloads apply to one selected passage. The redline uses visual formatting in Word. The review choice is made in the browser and lives in the current session.
 
 ## How the attached brief informed the plan
 

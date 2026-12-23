@@ -53,7 +53,7 @@ def test_upload_rejects_oversized_file(monkeypatch: pytest.MonkeyPatch) -> None:
     assert response.status_code == 413
 
 async def request_draft(
-    decision: str, original: str, approved: str | None = None
+    decision: str, original: str, approved: str | None = None, draft_kind: str = "clean"
 ) -> Response:
     document = Document()
     document.add_heading("Services Agreement")
@@ -61,7 +61,12 @@ async def request_draft(
     document.add_paragraph("Confidentiality survives termination.")
     buffer = BytesIO()
     document.save(buffer)
-    fields = {"passage_number": "2", "original_text": original, "decision": decision}
+    fields = {
+        "passage_number": "2",
+        "original_text": original,
+        "decision": decision,
+        "draft_kind": draft_kind,
+    }
     if approved is not None:
         fields["approved_text"] = approved
 
@@ -97,3 +102,18 @@ def test_draft_rejects_stale_selection_and_blank_edit() -> None:
 
     assert stale.status_code == 409
     assert blank.status_code == 422
+
+def test_redline_marks_changes_and_preserves_both_versions() -> None:
+    original = "Payment is due within 30 days.\nOnly undisputed invoices are due."
+    approved = "Payment is due within 45 days.\nOnly undisputed invoices are due."
+    response = asyncio.run(request_draft("edit", original, approved, draft_kind="redline"))
+
+    assert response.status_code == 200
+    assert "madhyastha-redline.docx" in response.headers["content-disposition"]
+    draft = Document(BytesIO(response.content))
+    runs = draft.paragraphs[1].runs
+    assert "".join(run.text for run in runs if not run.underline) == original
+    assert "".join(run.text for run in runs if not run.font.strike) == approved
+    assert any(run.font.strike and run.text == "30" for run in runs)
+    assert any(run.underline and run.text == "45" for run in runs)
+    assert draft.paragraphs[2].text == "Confidentiality survives termination."
