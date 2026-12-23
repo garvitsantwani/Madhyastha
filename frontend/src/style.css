@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+:root {
+  color: #262822;
+  background: #f4f1e8;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+h1, h2, h3 { font-family: Georgia, serif; }
+h2 { font-size: 1.7rem; }
+h3 { font-size: 1.4rem; }
+
+.panel {
+  @apply min-w-0 rounded-xl border border-stone-300 bg-white/70 p-5 sm:p-6;
+}
+
+label { @apply block text-sm font-semibold; }
+input, select, textarea {
+  @apply mt-1 block w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-base font-normal;
+}
+input[type="file"]::file-selector-button {
+  @apply mr-3 rounded-md bg-stone-100 px-3 py-1 font-medium;
+}
+button {
+  @apply rounded-md bg-emerald-900 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-950 disabled:cursor-not-allowed disabled:opacity-55;
+}
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  @apply outline-2 outline-offset-2 outline-emerald-700;
+}
+blockquote { @apply border-l-2 border-emerald-700 pl-3 text-sm leading-relaxed break-words; }
+.decision { @apply rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold capitalize text-emerald-950; }

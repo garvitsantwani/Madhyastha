@@ -100,6 +100,12 @@ class ClauseAgent:
         messages = [
             ("system", self.system_prompt),
             ("human", request.model_dump_json()),
+            (
+                "human",
+                "Return one JSON object with decision (accept, counter, or escalate), "
+                "proposed_clause (a string), reason (a string), identified_risks "
+                "(an array of strings), and requires_human_review (true).",
+            ),
         ]
         try:
             try:

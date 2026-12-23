@@ -18,7 +18,8 @@ The simulated objection helps you prepare for the vendor's response. The redline
 - **Phase 1.2 complete.** Standalone Buyer Agent with a terminal demo and mocked tests. The FastAPI server also exposes a health endpoint.
 - **Phase 1.3 complete.** Standalone Seller Agent with a terminal demo and mocked tests.
 - **Phase 1.4 complete.** Standalone Arbiter Agent with a terminal demo and mocked tests.
-- **Planned.** Browser UI, contract uploads, coordinated negotiation, negotiation history, human approval, and document exports.
+- **Browser demo available.** Upload a contract, choose a passage, and run a review.
+- **Planned.** Negotiation history, human approval, and document exports.
 
 ## Current files
 
@@ -201,6 +202,23 @@ The app lists extracted passages with page numbers. A passage can contain severa
 Reinstall the backend dependencies and start the API using the PowerShell instructions above. Open Swagger UI at `http://127.0.0.1:8000/docs` and expand **POST /documents/extract**. Select **Try it out**, choose a Word or text-based PDF file up to 10 MiB, and select **Execute**.
 
 The response shows the filename and numbered passages. PDF passages include a page number. The endpoint extracts text locally and returns it in the response. It makes no model call.
+
+## Run the browser workspace locally
+
+Start FastAPI in one PowerShell terminal from the project root:
+
+```powershell
+& 'D:\Madhyastha-dev\venv\Scripts\python.exe' -B -m uvicorn madhyastha.main:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal, run the React development server:
+
+```powershell
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run dev -- --host 127.0.0.1
+```
+
+Open `http://127.0.0.1:5173/`, choose a Word or text-based PDF, extract the passages, select one, and run the negotiation. The backend uses the provider settings in `.env`. The frontend is built with [Vite](https://vite.dev/guide/) and [Tailwind CSS](https://tailwindcss.com/docs/installation/using-vite).
 
 ## How the attached brief informed the plan
 

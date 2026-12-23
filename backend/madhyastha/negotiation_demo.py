@@ -5,26 +5,16 @@ import json
 import sys
 from pathlib import Path
 
-from pydantic import BaseModel, ValidationError
+from pydantic import ValidationError
 
-from madhyastha.agents.arbiter import ArbiterAgent, ArbiterRequest, NegotiationPosition
-from madhyastha.agents.buyer import BuyerAgent, BuyerRequest
 from madhyastha.agents.clause_review import ClauseAgentError, ClauseResponse
-from madhyastha.agents.seller import SellerAgent, SellerRequest
-from madhyastha.config import NonEmptyText, Settings
+from madhyastha.config import Settings
 from madhyastha.document_intake import (
     DocumentIntakeError,
     read_docx_paragraphs,
     read_pdf_passages,
 )
-
-
-class NegotiationInput(BaseModel):
-    original_clause: str
-    category: NonEmptyText
-    context: NonEmptyText | None = None
-    buyer_preferences: list[NonEmptyText]
-    seller_preferences: list[NonEmptyText]
+from madhyastha.negotiation import NegotiationInput, run_negotiation
 
 
 def sample_input() -> NegotiationInput:
@@ -75,41 +65,7 @@ def choose_passage(passages: list[str], page_numbers: list[int] | None = None) -
 def run_demo(
     settings: Settings, negotiation: NegotiationInput | None = None
 ) -> dict[str, ClauseResponse]:
-    negotiation = negotiation or sample_input()
-    buyer = BuyerAgent.from_settings(settings).analyze(
-        BuyerRequest(
-            original_clause=negotiation.original_clause,
-            clause_category=negotiation.category,
-            contract_context=negotiation.context,
-            preferred_terms=negotiation.buyer_preferences,
-        )
-    )
-    seller = SellerAgent.from_settings(settings).analyze(
-        SellerRequest(
-            original_clause=negotiation.original_clause,
-            clause_category=negotiation.category,
-            contract_context=negotiation.context,
-            preferred_terms=negotiation.seller_preferences,
-        )
-    )
-    arbiter = ArbiterAgent.from_settings(settings).analyze(
-        ArbiterRequest(
-            original_clause=negotiation.original_clause,
-            clause_category=negotiation.category,
-            contract_context=negotiation.context,
-            buyer_position=NegotiationPosition(
-                proposed_clause=buyer.proposed_clause,
-                reason=buyer.reason,
-                decision=buyer.decision,
-            ),
-            seller_position=NegotiationPosition(
-                proposed_clause=seller.proposed_clause,
-                reason=seller.reason,
-                decision=seller.decision,
-            ),
-        )
-    )
-    return {"buyer": buyer, "seller": seller, "arbiter": arbiter}
+    return run_negotiation(settings, negotiation or sample_input())
 
 
 def main(argv: list[str] | None = None) -> int:

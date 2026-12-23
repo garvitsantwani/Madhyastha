@@ -14,9 +14,9 @@ from madhyastha.negotiation_demo import main, run_demo
 def test_arbiter_gets_both_agents_actual_responses() -> None:
     settings = Settings(_env_file=None)
     with (
-        patch("madhyastha.negotiation_demo.BuyerAgent") as buyer_class,
-        patch("madhyastha.negotiation_demo.SellerAgent") as seller_class,
-        patch("madhyastha.negotiation_demo.ArbiterAgent") as arbiter_class,
+        patch("madhyastha.negotiation.BuyerAgent") as buyer_class,
+        patch("madhyastha.negotiation.SellerAgent") as seller_class,
+        patch("madhyastha.negotiation.ArbiterAgent") as arbiter_class,
     ):
         buyer = buyer_class.from_settings.return_value
         seller = seller_class.from_settings.return_value
