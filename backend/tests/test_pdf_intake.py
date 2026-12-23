@@ -1,13 +1,16 @@
 """Test text-based PDF extraction and selection without model calls."""
 
+import asyncio
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from httpx import ASGITransport, AsyncClient, Response
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from madhyastha.document_intake import DocumentIntakeError, read_pdf_passages
+from madhyastha.main import app
 from madhyastha.negotiation_demo import main
 
 
@@ -62,3 +65,22 @@ def test_pdf_demo_passes_only_selected_text(
     entered = run.call_args.args[1]
     assert entered.original_clause == "Either party may terminate on notice."
     assert "2. (page 2)" in capsys.readouterr().out
+
+def test_pdf_upload_preserves_page_numbers(contract_pdf: Path) -> None:
+    async def upload_pdf() -> Response:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://testserver"
+        ) as client:
+            return await client.post(
+                "/documents/extract",
+                files={"file": (contract_pdf.name, contract_pdf.read_bytes())},
+            )
+
+    response = asyncio.run(upload_pdf())
+
+    assert response.status_code == 200
+    assert response.json()["passages"][1] == {
+        "number": 2,
+        "text": "Either party may terminate on notice.",
+        "page_number": 2,
+    }

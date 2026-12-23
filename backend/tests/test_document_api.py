@@ -1,0 +1,53 @@
+"""Check the document upload route using synthetic files."""
+
+import asyncio
+from io import BytesIO
+
+import pytest
+from docx import Document
+from httpx import ASGITransport, AsyncClient, Response
+
+from madhyastha.main import app
+
+
+async def upload(filename: str, content: bytes) -> Response:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        return await client.post("/documents/extract", files={"file": (filename, content)})
+
+
+def test_word_upload_returns_numbered_passages() -> None:
+    document = Document()
+    document.add_heading("Sample Contract")
+    document.add_paragraph("Payment is due within 30 days.")
+    buffer = BytesIO()
+    document.save(buffer)
+
+    response = asyncio.run(upload("Sample.docx", buffer.getvalue()))
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "filename": "Sample.docx",
+        "passages": [
+            {"number": 1, "text": "Sample Contract", "page_number": None},
+            {"number": 2, "text": "Payment is due within 30 days.", "page_number": None},
+        ],
+    }
+
+
+@pytest.mark.parametrize(("filename", "status_code"), [("bad.txt", 415), ("bad.pdf", 422)])
+def test_upload_returns_useful_status_for_unreadable_input(
+    filename: str, status_code: int
+) -> None:
+    response = asyncio.run(upload(filename, b"not a supported document"))
+
+    assert response.status_code == status_code
+    assert response.json()["detail"]
+
+
+def test_upload_rejects_oversized_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("madhyastha.document_api.MAX_UPLOAD_BYTES", 8)
+    response = asyncio.run(upload("big.docx", b"123456789"))
+
+    assert response.status_code == 413

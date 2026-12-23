@@ -196,6 +196,12 @@ After updating the environment with the install command above, run:
 
 The app lists extracted passages with page numbers. A passage can contain several clauses if the PDF has no visible paragraph break. Check the passage against the original before choosing it. To review one sentence from a larger passage, use `--interactive` and paste that sentence. The app supports PDFs with selectable text. Scans need OCR first, and encrypted PDFs need an unlocked copy. [pypdf text extraction](https://pypdf.readthedocs.io/en/latest/user/extract-text.html)
 
+## Upload a contract through the API
+
+Reinstall the backend dependencies and start the API using the PowerShell instructions above. Open Swagger UI at `http://127.0.0.1:8000/docs` and expand **POST /documents/extract**. Select **Try it out**, choose a Word or text-based PDF file up to 10 MiB, and select **Execute**.
+
+The response shows the filename and numbered passages. PDF passages include a page number. The endpoint extracts text locally and returns it in the response. It makes no model call.
+
 ## How the attached brief informed the plan
 
 The chat request defines the deliverable and phase boundaries. The PDF supplies design ideas. Adopt its clause-by-clause negotiation loop, party playbooks and audit trail. Use one synthetic Software Services Agreement for the portfolio demo, covering payment, IP, liability, indemnity, termination and confidentiality. Allow reviewers to update policy at review checkpoints and revalidate affected proposals.
