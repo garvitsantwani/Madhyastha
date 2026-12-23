@@ -172,6 +172,20 @@ Use the interactive option to try your own clause. Paste the clause on one line,
 
 The entry point is [negotiation_demo.py](backend/madhyastha/negotiation_demo.py). Its [offline test](backend/tests/test_negotiation_demo.py) checks that both proposals reach the Arbiter.
 
+## Review a clause from a Word contract
+
+From the project root, update your existing environment once, then run the demo with a local Word file.
+
+```powershell
+$devPython = 'D:\Madhyastha-dev\venv\Scripts\python.exe'
+& $devPython -m pip install --no-cache-dir -e './backend[test]'
+& $devPython -X utf8 -B -m madhyastha.negotiation_demo --docx 'C:\path\to\contract.docx'
+```
+
+Choose a number from the body paragraphs shown in the terminal. Headings can appear in the list, so select the paragraph that contains the clause. Enter a category, each side's preferences, and optional context. Only the chosen paragraph and the information you enter are used in the negotiation requests. The original Word file is read locally and the results are printed in the terminal.
+
+This first intake step uses [python-docx](https://python-docx.readthedocs.io/en/latest/api/document.html) to read ordinary body paragraphs. Table cells, headers, images, PDF intake, and Word export are later scope. See [document_intake.py](backend/madhyastha/document_intake.py) for extraction and file errors.
+
 ## How the attached brief informed the plan
 
 The chat request defines the deliverable and phase boundaries. The PDF supplies design ideas. Adopt its clause-by-clause negotiation loop, party playbooks and audit trail. Use one synthetic Software Services Agreement for the portfolio demo, covering payment, IP, liability, indemnity, termination and confidentiality. Allow reviewers to update policy at review checkpoints and revalidate affected proposals.
