@@ -184,7 +184,17 @@ $devPython = 'D:\Madhyastha-dev\venv\Scripts\python.exe'
 
 Choose a number from the body paragraphs shown in the terminal. Headings can appear in the list, so select the paragraph that contains the clause. Enter a category, each side's preferences, and optional context. Only the chosen paragraph and the information you enter are used in the negotiation requests. The original Word file is read locally and the results are printed in the terminal.
 
-This first intake step uses [python-docx](https://python-docx.readthedocs.io/en/latest/api/document.html) to read ordinary body paragraphs. Table cells, headers, images, PDF intake, and Word export are later scope. See [document_intake.py](backend/madhyastha/document_intake.py) for extraction and file errors.
+This first intake step uses [python-docx](https://python-docx.readthedocs.io/en/latest/api/document.html) to read ordinary body paragraphs. Table cells, headers, images, and Word export are later scope. See [document_intake.py](backend/madhyastha/document_intake.py) for extraction and file errors.
+
+## Review a passage from a PDF contract
+
+After updating the environment with the install command above, run:
+
+```powershell
+& 'D:\Madhyastha-dev\venv\Scripts\python.exe' -X utf8 -B -m madhyastha.negotiation_demo --pdf 'C:\path\to\contract.pdf'
+```
+
+The app lists extracted passages with page numbers. A passage can contain several clauses if the PDF has no visible paragraph break. Check the passage against the original before choosing it. To review one sentence from a larger passage, use `--interactive` and paste that sentence. The app supports PDFs with selectable text. Scans need OCR first, and encrypted PDFs need an unlocked copy. [pypdf text extraction](https://pypdf.readthedocs.io/en/latest/user/extract-text.html)
 
 ## How the attached brief informed the plan
 

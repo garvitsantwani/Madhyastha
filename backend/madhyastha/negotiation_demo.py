@@ -12,7 +12,11 @@ from madhyastha.agents.buyer import BuyerAgent, BuyerRequest
 from madhyastha.agents.clause_review import ClauseAgentError, ClauseResponse
 from madhyastha.agents.seller import SellerAgent, SellerRequest
 from madhyastha.config import NonEmptyText, Settings
-from madhyastha.document_intake import DocumentIntakeError, read_docx_paragraphs
+from madhyastha.document_intake import (
+    DocumentIntakeError,
+    read_docx_paragraphs,
+    read_pdf_passages,
+)
 
 
 class NegotiationInput(BaseModel):
@@ -54,17 +58,18 @@ def read_terminal_input(original_clause: str | None = None) -> NegotiationInput:
     )
 
 
-def choose_docx_paragraph(path: Path) -> str:
-    paragraphs = read_docx_paragraphs(path)
-    for number, text in enumerate(paragraphs, start=1):
-        print(f"{number}. {text}")
+def choose_passage(passages: list[str], page_numbers: list[int] | None = None) -> str:
+    label = "Passage" if page_numbers is not None else "Paragraph"
+    for number, text in enumerate(passages, start=1):
+        page = f" (page {page_numbers[number - 1]})" if page_numbers is not None else ""
+        print(f"{number}.{page} {text}")
     try:
-        choice = int(input("Paragraph number to negotiate: "))
+        choice = int(input(f"{label} number to negotiate: "))
     except ValueError:
-        raise DocumentIntakeError("Enter a valid paragraph number.") from None
-    if not 1 <= choice <= len(paragraphs):
-        raise DocumentIntakeError(f"Choose a paragraph from 1 to {len(paragraphs)}.")
-    return paragraphs[choice - 1]
+        raise DocumentIntakeError(f"Enter a valid {label.lower()} number.") from None
+    if not 1 <= choice <= len(passages):
+        raise DocumentIntakeError(f"Choose a {label.lower()} from 1 to {len(passages)}.")
+    return passages[choice - 1]
 
 
 def run_demo(
@@ -114,13 +119,22 @@ def main(argv: list[str] | None = None) -> int:
         "--interactive", action="store_true", help="Enter your own clause and preferences."
     )
     inputs.add_argument("--docx", type=Path, help="Choose a paragraph from a Word contract.")
+    inputs.add_argument("--pdf", type=Path, help="Choose a passage from a text-based PDF.")
     options = parser.parse_args(argv)
 
     try:
         settings = Settings()
         negotiation = None
         if options.docx:
-            negotiation = read_terminal_input(choose_docx_paragraph(options.docx))
+            negotiation = read_terminal_input(choose_passage(read_docx_paragraphs(options.docx)))
+        elif options.pdf:
+            passages = read_pdf_passages(options.pdf)
+            negotiation = read_terminal_input(
+                choose_passage(
+                    [text for _, text in passages],
+                    page_numbers=[page for page, _ in passages],
+                )
+            )
         elif options.interactive:
             negotiation = read_terminal_input()
         results = run_demo(settings, negotiation)
