@@ -1,6 +1,6 @@
 """Load backend settings from environment variables and a local .env file."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field, HttpUrl, PositiveInt, SecretStr, StringConstraints, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr | None = Field(default=None, exclude=True)
     llm_timeout_seconds: PositiveInt = 30
     llm_base_url: HttpUrl | None = None
+    llm_structured_output_method: Literal['json_schema', 'function_calling'] | None = None
 
     @field_validator("llm_base_url")
     @classmethod

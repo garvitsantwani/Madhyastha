@@ -135,7 +135,7 @@ def test_compatible_provider_uses_configured_endpoint_and_timeout() -> None:
         llm_base_url="https://llm.example.test/v1",
         llm_timeout_seconds=7,
     )
-    with patch("madhyastha.agents.buyer.ChatOpenAI") as constructor:
+    with patch("madhyastha.agents.clause_review.ChatOpenAI") as constructor:
         BuyerAgent.from_settings(settings)
 
     assert constructor.call_args.kwargs == {

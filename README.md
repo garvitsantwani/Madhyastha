@@ -16,7 +16,28 @@ The simulated objection helps you prepare for the vendor's response. The redline
 
 - **Step 1.1 complete.** Installable Python backend, environment-based settings, and pytest setup.
 - **Phase 1.2 complete.** Standalone Buyer Agent with a terminal demo and mocked tests. The FastAPI server also exposes a health endpoint.
-- **Planned.** Browser UI, contract uploads, Seller and Arbiter agents, negotiation history, human approval, and document exports.
+- **Phase 1.3 complete.** Standalone Seller Agent with a terminal demo and mocked tests.
+- **Planned.** Browser UI, contract uploads, Arbiter Agent, negotiation history, human approval, and document exports.
+
+## Current files
+
+- [README.md](README.md) explains the product, Windows setup, verification, and roadmap.
+- [.gitignore](.gitignore) keeps local credentials, environments, caches, and generated data out of Git.
+- [.env.example](.env.example) lists the LLM settings. Copy it to a local `.env` when configuring a provider.
+- [backend/pyproject.toml](backend/pyproject.toml) defines the installable package, dependency ranges, and pytest settings.
+- [backend/madhyastha/__init__.py](backend/madhyastha/__init__.py) marks the backend as a Python package.
+- [backend/madhyastha/config.py](backend/madhyastha/config.py) loads and validates settings, gives environment variables precedence over `.env`, and masks the API key.
+- [backend/madhyastha/main.py](backend/madhyastha/main.py) creates the FastAPI app and serves `GET /health`. FastAPI exposes interactive documentation at `/docs`.
+- [backend/madhyastha/agents/__init__.py](backend/madhyastha/agents/__init__.py) marks the agents subpackage.
+- [backend/madhyastha/agents/buyer.py](backend/madhyastha/agents/buyer.py) defines the Buyer role and system prompt.
+- [backend/madhyastha/agents/buyer_demo.py](backend/madhyastha/agents/buyer_demo.py) submits a sample liability clause to the Buyer Agent and prints the result as JSON.
+- [backend/tests/test_config.py](backend/tests/test_config.py) checks configuration defaults, environment precedence, key handling, and timeout validation.
+- [backend/tests/test_health.py](backend/tests/test_health.py) checks that the API health endpoint responds with HTTP 200 and the expected JSON.
+- [backend/tests/test_buyer.py](backend/tests/test_buyer.py) mocks the model and checks decisions, hard-constraint escalation, invalid responses, timeouts, provider settings, and demo output.
+
+### How the current pieces fit together
+
+The terminal demo builds a request for one sample clause. The Buyer Agent sends the clause and negotiation preferences to the configured hosted model using LangChain. Pydantic validates the model response. The agent preserves exact wording on acceptance, escalates free-text hard constraints for verification, and flags every result for human review. The FastAPI health endpoint is a separate check that the server is up. The terminal is the current entry point for the Buyer Agent.
 
 ## Local development and deployment
 
@@ -104,13 +125,29 @@ The demo sends one synthetic liability clause to the configured provider and pri
 
 The system prompt separates preferences from mandatory limits and instructs the model to avoid legal citations and enforceability claims. LangChain requests structured output and Pydantic checks its shape. The backend preserves the original text on acceptance and marks every result for review. With any free-text hard constraint it escalates, because this step has no deterministic way to verify compliance. An escalated clause may include tentative wording for review.
 
+## Phase 1.3 — Seller Agent demo
+
+The Seller Agent reviews a clause from the supplier's perspective. For the sample liability clause, it considers the Seller's preference for a six-month liability cap. It shares provider configuration and response validation with the Buyer Agent and uses a dedicated Seller prompt. Every response requires review, and free-text hard constraints trigger escalation.
+
+With the same hosted provider settings as the Buyer demo, run this from the project root:
+
+```powershell
+$devPython = 'D:\Madhyastha-dev\venv\Scripts\python.exe'
+& $devPython -B -m madhyastha.agents.seller_demo
+```
+
+- [clause_review.py](backend/madhyastha/agents/clause_review.py) handles the shared provider call, schemas, and review rules.
+- [seller.py](backend/madhyastha/agents/seller.py) defines the Seller role and prompt.
+- [seller_demo.py](backend/madhyastha/agents/seller_demo.py) runs the sample and prints JSON.
+- [test_seller.py](backend/tests/test_seller.py) verifies the Seller prompt, response, and escalation with a mocked model.
+
 ## How the attached brief informed the plan
 
 The chat request defines the deliverable and phase boundaries. The PDF supplies design ideas. Adopt its clause-by-clause negotiation loop, party playbooks and audit trail. Use one synthetic Software Services Agreement for the portfolio demo, covering payment, IP, liability, indemnity, termination and confidentiality. Allow reviewers to update policy at review checkpoints and revalidate affected proposals.
 
 The brief suggests Streamlit as an option, a Markdown-only first redline, a party-specific risk scorer trained on CUAD, and extensions using EDGAR, CourtListener and agent self-play. This plan uses React, includes clean and redlined DOCX in the export phase, and uses CUAD to train clause classification. CUAD annotates clause categories and answer spans. A party-specific risk scorer would require separate labels and evaluation. Live external corpora, mid-round pause and self-play are optional future scope. Start retrieval with attributable CUAD examples or synthetic fixtures and keep evaluation data out of training and retrieval comparisons.
 
-## Proposed repository structure
+## Proposed repository structure for later phases
 
 ```text
 README.md

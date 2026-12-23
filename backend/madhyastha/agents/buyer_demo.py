@@ -31,7 +31,7 @@ def main() -> int:
         print(f"Buyer demo: check configuration fields: {fields}.", file=sys.stderr)
         return 1
 
-    print(response.model_dump_json(indent=2))
+    print(response.model_dump_json(indent=2, ensure_ascii=True))
     return 0
 
 
