@@ -1,0 +1,188 @@
+# Madhyastha — Multi-Agent AI Legal Negotiator
+
+Madhyastha helps a reviewer negotiate contract language. A Buyer Agent and a Seller Agent each propose wording and explain their positions. An Arbiter Agent proposes a compromise or records an impasse. A human reviewer approves, rejects, or supplies replacement text. The final export contains a revised contract, a redline, explanations, and decision history.
+
+This is an AI-assisted contract preparation and review tool. Its suggestions require human judgment and carry no guarantee of legal validity.
+
+## Project status
+
+Phase 1, Step 1.1 sets up the installable Python backend and its configuration tests. The backend includes a FastAPI health endpoint. Phase 1.2 adds the standalone Buyer Agent. Each further step starts only when explicitly requested.
+
+## Windows PowerShell setup
+
+Run these commands from the repository root. Use an installed 64-bit Python 3.12–3.14. Python 3.12 remains the proposed baseline for later ML dependencies. Step 1.1 runs on CPU with no GPU drivers, model downloads, or API credentials.
+
+```powershell
+python --version
+python -m venv --copies .venv
+.\.venv\Scripts\python.exe -m pip install -e './backend[test]'
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
+```
+
+The direct path to the virtual environment's Python works without changing PowerShell execution policy. Run from the repository root so the configuration loader can find `.env`. Environment variables take precedence over values in that file. Leave the default provider and blank credentials for basic setup. The Buyer demo requires hosted provider configuration.
+
+If the system drive is full, keep the environment and pip temporary files on a drive with free space. From the repository root, substitute your writable path for the example below.
+
+```powershell
+$madhyasthaDev = 'D:\Madhyastha-dev'
+New-Item -ItemType Directory -Force "$madhyasthaDev\tmp" | Out-Null
+$env:TEMP = "$madhyasthaDev\tmp"
+$env:TMP = $env:TEMP
+python -m venv --copies "$madhyasthaDev\venv"
+& "$madhyasthaDev\venv\Scripts\python.exe" -m pip install --no-cache-dir -e './backend[test]'
+```
+
+For verification with that environment, replace `.\.venv\Scripts\python.exe` below with `& "$madhyasthaDev\venv\Scripts\python.exe"`.
+
+## Verify backend setup
+
+```powershell
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m pytest -q backend
+.\.venv\Scripts\python.exe -c "from madhyastha.config import Settings; s = Settings(); print(s.llm_provider, s.llm_timeout_seconds)"
+```
+
+A fresh setup prints `fake 30` in the last command. The tests check the example configuration, environment override precedence, API-key masking, and rejection of an invalid timeout.
+
+## Run the API
+
+Run from the project root using the same virtual environment. If you already set up Step 1.1, rerun the editable install above first to add the server and HTTP test dependencies.
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn madhyastha.main:app --host 127.0.0.1 --port 8000
+```
+
+In a second PowerShell terminal, check the service.
+
+```powershell
+Invoke-RestMethod -Uri 'http://127.0.0.1:8000/health' | ConvertTo-Json -Compress
+```
+
+Expect HTTP 200 and `{"status":"ok"}`. Interactive API documentation is at [local Swagger UI](http://127.0.0.1:8000/docs). This endpoint checks API liveness. It requires no database, hosted LLM credentials, or GPU. Press Ctrl+C in the server terminal to stop it.
+
+## Phase 1.2 — Buyer Agent demo
+
+From the project root, run the following commands for the existing D: environment. Use the equivalent Python path if your environment is in the repository.
+
+```powershell
+$env:TEMP = 'D:\Madhyastha-dev\tmp'
+$env:TMP = $env:TEMP
+$env:PYTHONDONTWRITEBYTECODE = '1'
+$devPython = 'D:\Madhyastha-dev\venv\Scripts\python.exe'
+& $devPython -m pip install --no-cache-dir -e './backend[test]'
+& $devPython -m pip check
+& $devPython -m pytest -q -p no:cacheprovider backend
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
+notepad .env
+```
+
+In `.env`, set `LLM_PROVIDER=openai`, set `LLM_MODEL` to a model your account can access that supports structured output, and put your provider key in `LLM_API_KEY`. For an OpenAI-compatible hosted API, use `LLM_PROVIDER=openai-compatible` and set `LLM_BASE_URL` to the provider's HTTPS API base URL. That endpoint must support tool calling with a JSON schema. Send a provider's key only to its trusted endpoint.
+
+Save the file, then run:
+
+```powershell
+& $devPython -m madhyastha.agents.buyer_demo
+```
+
+The demo sends one synthetic liability clause to the configured provider and prints JSON containing the decision, proposed clause, explanation, risks and review flag. A hosted call can consume API credits. Tests mock the LLM and require no API key.
+
+The system prompt separates preferences from mandatory limits and instructs the model to avoid legal citations and enforceability claims. LangChain requests structured output and Pydantic checks its shape. The backend preserves the original text on acceptance and marks every result for review. With any free-text hard constraint it escalates, because this step has no deterministic way to verify compliance. An escalated clause may include tentative wording for review.
+
+## How the attached brief informed the plan
+
+The chat request defines the deliverable and phase boundaries. The PDF supplies design ideas. Adopt its clause-by-clause negotiation loop, party playbooks and audit trail. Use one synthetic Software Services Agreement for the portfolio demo, covering payment, IP, liability, indemnity, termination and confidentiality. Allow reviewers to update policy at review checkpoints and revalidate affected proposals.
+
+The brief suggests Streamlit as an option, a Markdown-only first redline, a party-specific risk scorer trained on CUAD, and extensions using EDGAR, CourtListener and agent self-play. This plan uses React, includes clean and redlined DOCX in the export phase, and uses CUAD to train clause classification. CUAD annotates clause categories and answer spans. A party-specific risk scorer would require separate labels and evaluation. Live external corpora, mid-round pause and self-play are optional future scope. Start retrieval with attributable CUAD examples or synthetic fixtures and keep evaluation data out of training and retrieval comparisons.
+
+## Proposed repository structure
+
+```text
+README.md
+.env.example
+.gitignore
+backend/
+  pyproject.toml              # Dependencies and pytest settings
+  madhyastha/
+    main.py                   # FastAPI entry point and lifespan
+    api/                      # Routes, request/response schemas, error mapping
+    config.py                 # Environment settings
+    domain/                   # Clause revisions, proposals, decisions, policy rules
+    services/                 # Use cases and transaction boundaries
+    db/                       # SQLAlchemy models, repositories, migrations
+    documents/                # DOCX/PDF extraction, document blocks, export
+    negotiation/              # LangGraph state, routing, checkpoints, agent roles
+      agents/                 # Buyer, Seller and Arbiter prompts and schemas
+    llm/                      # LangChain provider adapter and test doubles
+    retrieval/                # Sentence Transformers, Chroma, source registry
+    classification/           # Optional CPU RoBERTa inference adapter
+  tests/                      # Unit tests and API/workflow integration tests
+frontend/
+  src/
+    api/                      # Typed API client
+    features/                 # Upload, review, timeline and exports
+    components/               # Shared accessible UI
+ml/
+  notebooks/                  # Colab training and evaluation
+  src/                        # Reproducible preprocessing, training and metrics
+  tests/                      # Dataset split and inference contracts
+fixtures/                     # Small synthetic contracts and expected outputs
+```
+
+## Workflow and ownership
+
+1. **Ingest.** Preserve the uploaded file and extract ordered document blocks. Give clauses stable IDs and locators such as DOCX block indexes or PDF page references. Present extracted boundaries for review. The initial scope covers text-based PDF and DOCX. Report unreadable pages and unsupported structures before review.
+2. **Configure.** Capture each party's preferences and user-defined hard constraints as a versioned policy. Distinguish preferences, which can be traded off, from hard constraints. Begin with typed checks such as payment days with a maximum. If compliance cannot be determined, hold the clause for human resolution. A reviewer can replace a proposal, but changing a hard constraint requires a separate, recorded policy amendment and revalidation.
+3. **Negotiate.** For one clause at a time, LangGraph runs Buyer, Seller and Arbiter nodes in a bounded round. Each role gets its own prompt and produces a Pydantic-validated result with wording, rationale, trade-offs and optional evidence IDs. The server supplies those IDs from an evidence allowlist and verifies returned references. Uploaded and retrieved text is data, including any instructions it contains. Agents have no write or finalization authority. Validation, provider failures and exhausted rounds produce visible review states.
+4. **Review.** Persist the proposal before the graph pauses. Resume by session and proposal ID after the API records a human reviewer decision against the exact clause revision and policy version. Rejection returns the clause for review or another round. A human override supplies replacement text and goes through the same validation. Changing the text or applicable policy invalidates stale approval. [LangGraph interrupts](https://langchain-ai.github.io/langgraph/concepts/human_in_the_loop/)
+5. **Export.** Generate from one frozen contract revision after every clause has an explicit accepted disposition, including approvals to keep original text. Produce clean DOCX, a redlined DOCX with insertion/deletion styling, and explanations and history in a readable report and JSON. For PDF inputs, rebuild from extracted structure and flag extraction limitations. Start with visual redlines. Word Track Changes and PDF layout fidelity are later scope decisions.
+
+SQLite and SQLAlchemy own contracts, clause revisions, policy versions, proposals, reviewer decisions, and append-only audit events. LangGraph's durable SQLite checkpointer owns resumable graph state. Keep checkpoint operations replay-safe with stable IDs and idempotent writes. Commit decisions and audit events together, reject conflicting updates with a revision check, and make resume recoverable from a committed decision after a crash. Chroma is a rebuildable index. Store source IDs, locators and corpus versions with evidence used in each proposal.
+
+FastAPI exposes upload, clause review, negotiation start and status, decision submission, history and export. React renders those states and sends the proposal ID and expected revision with each decision. Use local single-reviewer operation for the first demo. Add identity and per-contract authorization before shared access. Log request and session IDs, stage and error type. Keep secrets, full contract text and prompts out of default logs. Send only necessary text to the configured hosted provider.
+
+## Phases and acceptance checks
+
+### 1. Foundation
+
+**Depends on** this plan. Set up FastAPI, React/Vite/Tailwind, typed settings, structured logs, SQLAlchemy and migrations, test configuration, and a frontend health check. Establish separate application and ML dependency groups and lock compatible versions after a Windows smoke test. Add a documented local development setup and secret exclusions.
+
+**Verify** the health route and frontend build, apply migrations to a fresh SQLite database, and run pytest with an isolated database. Verify missing or invalid configuration produces useful startup errors.
+
+### 2. Contract intake and clause review
+
+**Depends on** Phase 1. Accept bounded DOCX and PDF uploads, preserve originals, extract ordered blocks with source locations and persist stable clause revisions. Add upload and extraction review screens, editable boundaries, and typed policy configuration. Use synthetic fixtures with repeated headings, tables, and a scanned PDF to exercise failure handling.
+
+**Verify** deterministic extraction and clause IDs, accurate source locations, policy validation, and safe rejection of malformed or unsupported uploads.
+
+### 3. Agents, policy enforcement and approval
+
+**Depends on** Phase 2. Implement the hosted LangChain adapter and Buyer, Seller, Arbiter nodes. Introduce bounded rounds, durable interrupts, decision endpoints and a review timeline. Support a deterministic fake provider for offline tests before live API verification.
+
+**Verify** the three role outputs, malformed output and provider timeout handling, hard constraint enforcement, approve/reject/override flows, restart and resume, idempotent retries, and rejection of stale approvals. Ensure a session with a pending clause cannot finalize.
+
+### 4. Retrieval and evidence
+
+**Depends on** Phases 2 and 3. Create a curated, versioned corpus of permitted examples, embed with a CPU Sentence Transformers model, and store embeddings and metadata in Chroma. Retrieve by clause and filter by corpus or contract scope. Display retrieved excerpts and provenance. Treat contract examples as drafting evidence and require a verified corpus entry for any cited authority.
+
+**Verify** retrieval against labeled example queries using recall at k, validate evidence IDs, test that unavailable evidence leaves the proposal usable, and test corpus scope isolation.
+
+### 5. Redlines and final exports
+
+**Depends on** Phases 2 and 3. Phase 4 adds evidence to reports when available. Compare original and approved clause revisions, generate visual redlines and clean DOCX, and bundle explanations and history. Show a diff preview and persist the export's revision and provenance.
+
+**Verify** clean DOCX matches approved text, redlines reconstruct both versions, all finalization gates hold, and generated files reopen correctly. Cover keep-original, replacement, insertion and deletion cases.
+
+### 6. CUAD and CPU RoBERTa
+
+**Depends on** Phase 2 for the clause interface. Can be implemented independently of Phases 3–5. Build a Colab-friendly training pipeline using Hugging Face Transformers and PyTorch. Use CUAD answer spans to construct clause-level multi-label targets. Keep ambiguous split/merge cases explicit and split by contract before constructing examples. Compare a simple baseline with RoBERTa and report micro/macro F1, per-label support and metrics, and CPU latency for the exported checkpoint. Use the classifier to suggest labels during review, with a fallback when the model is unavailable. [CUAD dataset](https://www.atticusprojectai.org/datasets/)
+
+**Verify** training and evaluation splits are document-disjoint, preprocessing is reproducible, and the tokenizer, label mapping and model load together on Windows CPU. Document class imbalance and the impact of clause segmentation on evaluation.
+
+### 7. Portfolio demo and end-to-end validation
+
+**Depends on** Phases 1–6. Build a repeatable synthetic negotiation showcasing opposing positions, a blocked proposal, a human override, evidence, and final redlines. Document the measured ML results, provider configuration, limitations, and architecture decisions.
+
+**Verify** a fresh Windows checkout can run the demo offline with the fake provider. Exercise a separate hosted-provider smoke test using a synthetic contract, run the full test suite and frontend build, and open the export files.
+## Later runtime targets
+
+Confirm Python 3.12 x64 and CPU Torch for the ML phases. Use Colab for optional GPU training and a hosted API for generation. When the frontend is introduced, target Node.js 22.12+ within the 22.x line and verify the resolved dependency set. [PyTorch installation](https://docs.pytorch.org/get-started/locally/) · [Vite requirements](https://vite.dev/guide/)

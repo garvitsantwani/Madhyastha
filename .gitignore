@@ -1,0 +1,28 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+
+# Local application and ML output
+/data/
+/artifacts/
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# Frontend dependencies
+node_modules/
