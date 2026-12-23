@@ -102,7 +102,16 @@ class ClauseAgent:
             ("human", request.model_dump_json()),
         ]
         try:
-            result = self._model.invoke(messages)
+            try:
+                result = self._model.invoke(messages)
+            except APIStatusError as exc:
+                if exc.code != "json_validate_failed":
+                    raise
+                # Groq can reject an individual generation that misses the schema.
+                messages.append(
+                    ("human", "Return only one JSON object matching the response schema.")
+                )
+                result = self._model.invoke(messages)
             response = self.response_schema.model_validate(result["parsed"])
         except (APITimeoutError, TimeoutError):
             raise ClauseAgentError(
@@ -113,6 +122,10 @@ class ClauseAgent:
                 "Could not connect to the LLM provider. Check network and URL."
             ) from None
         except APIStatusError as exc:
+            if exc.code == "json_validate_failed":
+                raise ClauseAgentError(
+                    "The provider could not produce a response matching the schema after one retry."
+                ) from None
             raise ClauseAgentError(
                 f"LLM provider returned HTTP {exc.status_code}. Check the key, model and provider settings."
             ) from None

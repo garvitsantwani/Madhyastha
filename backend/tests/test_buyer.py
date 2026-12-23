@@ -3,7 +3,9 @@
 import json
 from unittest.mock import Mock, patch
 
+import httpx
 import pytest
+from openai import BadRequestError
 
 from madhyastha.agents.buyer import (
     BUYER_SYSTEM_PROMPT,
@@ -160,3 +162,24 @@ def test_demo_prints_structured_json(model: Mock, capsys: pytest.CaptureFixture[
     response = BuyerResponse.model_validate_json(capsys.readouterr().out)
     assert response.decision == "counter"
     assert response.requires_human_review
+
+@pytest.mark.parametrize("second_attempt_succeeds", [True, False])
+def test_retries_provider_json_validation_once(
+    request_data: BuyerRequest, model: Mock, second_attempt_succeeds: bool
+) -> None:
+    invoke = model.with_structured_output.return_value.invoke
+    error = BadRequestError(
+        "Response did not match the schema",
+        response=httpx.Response(400, request=httpx.Request("POST", "https://example.test")),
+        body={"code": "json_validate_failed"},
+    )
+    invoke.side_effect = [error, invoke.return_value if second_attempt_succeeds else error]
+    agent = BuyerAgent(model)
+
+    if second_attempt_succeeds:
+        assert agent.analyze(request_data).decision == "counter"
+    else:
+        with pytest.raises(BuyerAgentError, match="after one retry"):
+            agent.analyze(request_data)
+
+    assert invoke.call_count == 2
