@@ -8,13 +8,14 @@ const roles = [
   ['arbiter', 'Arbiter'],
 ]
 
-async function post(url, options) {
+async function post(url, options, download = false) {
   let response
   try {
     response = await fetch(url, { method: 'POST', ...options })
   } catch {
     throw new Error('Could not reach the backend. Check that FastAPI is running.')
   }
+  if (download && response.ok) return response.blob()
   const data = await response.json().catch(() => null)
   if (!response.ok || !data) {
     const detail = Array.isArray(data?.detail) ? data.detail[0]?.msg : data?.detail
@@ -25,6 +26,83 @@ async function post(url, options) {
 
 function splitTerms(value) {
   return value.split('\n').map((term) => term.trim()).filter(Boolean)
+}
+
+function DraftReview({ file, passage, recommendation, disabled }) {
+  const [decision, setDecision] = useState('')
+  const [edited, setEdited] = useState(recommendation.proposed_clause)
+  const [downloading, setDownloading] = useState(false)
+  const [error, setError] = useState('')
+  const [downloaded, setDownloaded] = useState(false)
+  const isPdf = file.name.toLowerCase().endsWith('.pdf')
+
+  async function download(event) {
+    event.preventDefault()
+    if (!decision) return
+    const body = new FormData()
+    body.append('file', file)
+    body.append('passage_number', passage.number)
+    body.append('original_text', passage.text)
+    body.append('decision', decision)
+    if (decision !== 'keep') {
+      body.append('approved_text', decision === 'edit' ? edited : recommendation.proposed_clause)
+    }
+
+    setError('')
+    setDownloaded(false)
+    setDownloading(true)
+    try {
+      const blob = await post('/documents/draft', { body }, true)
+      const url = URL.createObjectURL(blob)
+      const link = window.document.createElement('a')
+      link.href = url
+      link.download = 'madhyastha-draft.docx'
+      window.document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      setDownloaded(true)
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setDownloading(false)
+    }
+  }
+
+  return (
+    <section className="panel mt-6" aria-labelledby="draft-title">
+      <h2 id="draft-title">Review and download</h2>
+      <form onSubmit={download}>
+        <fieldset className="mt-4 grid gap-4" disabled={disabled || downloading}>
+          <label>Wording to include
+            <select required value={decision} onChange={(event) => {
+              setDecision(event.target.value)
+              setDownloaded(false)
+              setError('')
+            }}>
+              <option value="">Choose what to use</option>
+              <option value="accept">Use the Arbiter recommendation</option>
+              <option value="edit">Edit the recommendation</option>
+              <option value="keep">Keep the original wording</option>
+            </select>
+          </label>
+          {decision === 'edit' && (
+            <label>Reviewed wording
+              <textarea required rows="5" value={edited} onChange={(event) => setEdited(event.target.value)} />
+            </label>
+          )}
+          {decision === 'accept' && <blockquote className="whitespace-pre-wrap">{recommendation.proposed_clause}</blockquote>}
+          {decision === 'keep' && <blockquote className="whitespace-pre-wrap">{passage.text}</blockquote>}
+          {isPdf && <p className="text-sm text-stone-600">The Word draft is rebuilt from extracted PDF text. Review the formatting and any text that did not extract.</p>}
+          <button type="submit" className="justify-self-start" disabled={!decision || (decision === 'edit' && !edited.trim())}>
+            {downloading ? 'Preparing draft…' : 'Download Word draft'}
+          </button>
+        </fieldset>
+      </form>
+      {downloaded && <p role="status" className="mt-3 text-sm text-emerald-800">Word draft download started.</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-red-800">{error}</p>}
+    </section>
+  )
 }
 
 function App() {
@@ -183,6 +261,9 @@ function App() {
             })}
           </div>
         </section>
+      )}
+      {results && passage && file && (
+        <DraftReview file={file} passage={passage} recommendation={results.arbiter} disabled={Boolean(pending)} />
       )}
     </main>
   )

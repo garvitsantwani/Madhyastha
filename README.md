@@ -19,7 +19,8 @@ The simulated objection helps you prepare for the vendor's response. The redline
 - **Phase 1.3 complete.** Standalone Seller Agent with a terminal demo and mocked tests.
 - **Phase 1.4 complete.** Standalone Arbiter Agent with a terminal demo and mocked tests.
 - **Browser demo available.** Upload a contract, choose a passage, and run a review.
-- **Planned.** Negotiation history, human approval, and document exports.
+- **Word draft available.** Review one passage, choose the wording, and download a draft.
+- **Planned.** Saved negotiation history and redlined exports.
 
 ## Current files
 
@@ -219,6 +220,12 @@ npm.cmd --prefix frontend run dev -- --host 127.0.0.1
 ```
 
 Open `http://127.0.0.1:5173/`, choose a Word or text-based PDF, extract the passages, select one, and run the negotiation. The backend uses the provider settings in `.env`. The frontend is built with [Vite](https://vite.dev/guide/) and [Tailwind CSS](https://tailwindcss.com/docs/installation/using-vite).
+
+## Review and download a Word draft
+
+After running the browser negotiation, open **Review and download**. Use the Arbiter's recommendation, edit it, or keep the original wording. Select **Download Word draft** to create a separate Word document containing the chosen wording.
+
+For Word uploads, the app changes the selected body paragraph and keeps the other content. Paragraph-level styling is retained, and direct run formatting inside changed wording is replaced with plain text. For PDFs, the app rebuilds the draft from extracted text, so review the output for formatting and completeness. This first download is a clean draft for one selected passage. The review choice is made in the browser and lives in the current session.
 
 ## How the attached brief informed the plan
 

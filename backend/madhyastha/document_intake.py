@@ -6,7 +6,9 @@ from typing import BinaryIO
 from zipfile import BadZipFile
 
 from docx import Document
+from docx.document import Document as WordDocument
 from docx.opc.exceptions import PackageNotFoundError
+from docx.text.paragraph import Paragraph
 from lxml.etree import XMLSyntaxError
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
@@ -16,18 +18,23 @@ class DocumentIntakeError(ValueError):
     """An intake error suitable for showing to the user."""
 
 
-def extract_docx_paragraphs(document_file: BinaryIO) -> list[str]:
-    """Read nonblank body paragraphs in document order."""
+def open_word_document(document_file: BinaryIO) -> WordDocument:
     try:
-        document = Document(document_file)
-        paragraphs = [paragraph.text for paragraph in document.paragraphs]
+        return Document(document_file)
     except (PackageNotFoundError, BadZipFile, KeyError, ValueError, XMLSyntaxError):
         raise DocumentIntakeError("Cannot open this file as a valid Word document.") from None
 
-    paragraphs = [text for text in paragraphs if text.strip()]
+
+def word_body_paragraphs(document: WordDocument) -> list[Paragraph]:
+    paragraphs = [paragraph for paragraph in document.paragraphs if paragraph.text.strip()]
     if not paragraphs:
         raise DocumentIntakeError("The Word document has no readable body paragraphs.")
     return paragraphs
+
+
+def extract_docx_paragraphs(document_file: BinaryIO) -> list[str]:
+    """Read nonblank body paragraphs in document order."""
+    return [paragraph.text for paragraph in word_body_paragraphs(open_word_document(document_file))]
 
 
 def read_docx_paragraphs(path: Path) -> list[str]:

@@ -1,10 +1,12 @@
 """Test text-based PDF extraction and selection without model calls."""
 
 import asyncio
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from docx import Document
 from httpx import ASGITransport, AsyncClient, Response
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
@@ -84,3 +86,27 @@ def test_pdf_upload_preserves_page_numbers(contract_pdf: Path) -> None:
         "text": "Either party may terminate on notice.",
         "page_number": 2,
     }
+
+def test_pdf_draft_uses_all_extracted_passages_and_one_approved_edit(contract_pdf: Path) -> None:
+    async def export() -> Response:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://testserver"
+        ) as client:
+            return await client.post(
+                "/documents/draft",
+                data={
+                    "passage_number": "1",
+                    "original_text": "Payment is due within 30 days.",
+                    "decision": "edit",
+                    "approved_text": "Payment is due within 45 days.",
+                },
+                files={"file": (contract_pdf.name, contract_pdf.read_bytes())},
+            )
+
+    response = asyncio.run(export())
+
+    assert response.status_code == 200
+    assert [p.text for p in Document(BytesIO(response.content)).paragraphs] == [
+        "Payment is due within 45 days.",
+        "Either party may terminate on notice.",
+    ]
